@@ -610,13 +610,23 @@ for e in result.drift:
 
 ### Method
 
-For each judge and category, `y = 1` when the verdict has the category. The detector regresses `y` on the period with item fixed effects (the within-item slope), with item-clustered standard errors and a t interval on `n_items - 1` degrees of freedom. `drift_pp_per_period` is 100 times the slope. `flagged` is True when the 95% interval excludes zero and `|drift| >= min_drift_pp`. It is a per-category descriptive flag: there is no correction across judges or categories.
+For each judge and category, `y = 1` when the verdict has the category. The detector regresses `y` on the period with item fixed effects (the within-item slope), with item-clustered standard errors and a t interval on `n_items - 1` degrees of freedom. The small-sample factor is CR1 with K = 2 (slope and constant): the item effects are nested in the clusters and are not counted, as in Stata's `xtreg, fe`. Counting them (K = n_items + 1) over-corrects; in simulation the null false-positive rate at a nominal 5% was about 5% with K = 2 and about 3.5% with K = n_items + 1. `drift_pp_per_period` is 100 times the slope. `flagged` is True when the 95% interval excludes zero and `|drift| >= min_drift_pp`. It is a per-category descriptive flag: there is no correction across judges or categories.
 
 **Time unit.** `period` is whatever number you pass: a batch index, a judge-version index or months since a start date. Drift is reported per one unit, so pick the unit you want to read ("pp per month"). The panel need not be balanced, but each item needs at least two distinct periods.
 
-**Shared-drift check.** `shared_fraction` splits the items into two alternating halves of the sorted item ids, estimates the period effect on one half and regresses the other half on it, both ways, clipped to [0, 1]. Near 1: the period effect is common to both halves, which points to judge-wide drift. Near 0: the change sits in some items, which points to item-specific change. Because the halves follow sorted item ids, a drift concentrated in items that sort into one half is the case it detects best; treat it as a screening aid, not a test.
+**Shared-drift check.** `shared_fraction` splits the items into two alternating halves of the sorted item ids, estimates the period effect on one half and regresses the other half on it, both ways, clipped to [0, 1]. Near 1: the period effect is common to both halves, which points to judge-wide drift. Near 0: the change sits in some items, which points to item-specific change. It is `None` when either half's period effect is flat, because the loading is then defined in one direction only. Because the halves follow sorted item ids, a drift concentrated in items that sort into one half is the case it detects best; treat it as a screening aid, not a test.
 
 **Parse failures.** Verdicts with `parse_failed=True` carry fallback scores, not judgements, so they are excluded. A changing parse-failure rate would otherwise register as drift.
+
+### Out of scope
+
+The issue (#52) describes more controls than this detector implements. These are intentionally not included:
+
+- **Cohort control (b):** drift across new-rater cohorts from their first recorded judgment. It needs rater cohorts with first-judgment dates, which a fixed LLM judge does not have. It is not implemented.
+- **"Pickier" diagnostic:** contrasting absolute category-rate drift with flat relative ranking (via `tournament.py` / `ranking/`). Not implemented; run the tournament ranking per period and compare by hand.
+- **Long-window flag:** warning when an evaluation spans a long time window without drift adjustment. Not implemented; the detector reports drift only when you call it.
+- **Shared month effect (c):** the paper's shared-month-effect identification is approximated by the split-half `shared_fraction`, which is a screening aid and not the paper's procedure.
+- **`evaluated_at` on `JudgeVerdict`:** not added; the caller supplies `period` instead.
 
 ### When it cannot estimate
 

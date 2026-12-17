@@ -17,7 +17,8 @@ Method (per judge and verdict category):
   item-demeaned y per period) in one half and regress the other half's demeaned y on it, both
   ways. ``shared_fraction`` is that loading clipped to [0, 1]: near 1 means the period effect one
   set of items shows is the one the other set shows (judge-wide drift); near 0 means the change
-  is specific to some items. It is None when a half shows no period variation.
+  is specific to some items. It is None when either half's period effect is flat, because the loading
+  is then defined in only one direction.
 
 Time unit: ``period`` is any number the caller chooses, such as an evaluation batch index, a
 judge-version index or months since a start date. The drift is reported per one unit of it, so
@@ -105,6 +106,10 @@ def _within_slope(
     slope = float(np.sum(t_dm * y_dm) / stt)
     score = np.bincount(item_idx, weights=t_dm * (y_dm - slope * t_dm), minlength=n_items)
     n = len(y)
+    # CR1 = G/(G-1) * (N-1)/(N-K). K counts the slope and the constant (2), not the item effects:
+    # they are nested in the clusters, so counting them (K = n_items + 1, the areg convention)
+    # over-corrects. Simulated null false-positive rate at a nominal 5%: about 5% with K = 2,
+    # about 3% with K = n_items + 1 (see tests/test_drift.py::TestIntervalSize).
     correction = (n_items / (n_items - 1)) * ((n - 1) / max(n - 2, 1))
     return slope, math.sqrt(correction * float(np.sum(score**2))) / stt, stt
 
@@ -118,13 +123,14 @@ def _shared_loading(
     item-demeaned ``y`` per period in one half, and the other half's demeaned ``y`` is regressed
     on it, in both directions. Using disjoint halves avoids the negative bias a leave-one-out
     mean would have from the item's own noise. 1 means the effect one half shows is the effect
-    the other half shows (judge-wide); 0 means it is not (item-specific).
+    the other half shows (judge-wide); 0 means it is not (item-specific). Returns None when either
+    half's period effect is flat, since the loading is then defined in one direction only.
     """
     y_dm = _demean(item_idx, y, n_items)
     half = item_idx % 2
     periods, period_idx = np.unique(t, return_inverse=True)
     num = 0.0
-    den = 0.0
+    dens = []
     for group in (0, 1):
         source = half == group
         total = np.bincount(period_idx[source], weights=y_dm[source], minlength=len(periods))
@@ -133,8 +139,8 @@ def _shared_loading(
         target = ~source & (n_obs[period_idx] > 0)
         shared = _demean(item_idx[target], effect[period_idx[target]], n_items)
         num += float(np.sum(shared * y_dm[target]))
-        den += float(np.sum(shared**2))
-    return None if den < _EPS else num / den
+        dens.append(float(np.sum(shared**2)))
+    return None if min(dens) < _EPS else num / sum(dens)
 
 
 def _estimate(

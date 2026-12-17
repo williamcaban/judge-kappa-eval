@@ -365,6 +365,25 @@ Expected output (abridged):
 
 ---
 
+## 15 — Judge-standard drift over repeated batches
+
+**When to use:** you re-run the same judge on the same items over time (batches, model versions, months) and want to know whether its verdict-category rates are moving.  
+**Script:** `examples/demo_judge_drift.py`  
+**No API key required** — a mock judge whose fail rate rises 4 points per batch.
+
+```bash
+python examples/demo_judge_drift.py
+```
+
+Expected output (abridged):
+```
+mock-judge fail: +4.40 pp/batch [+3.06, +5.75]  shared=0.56  flagged=True
+mock-judge pass: -4.40 pp/batch [-5.75, -3.06]  shared=0.56  flagged=True
+drift_flagged=True (true injected drift: +4 pp/batch for fail)
+```
+
+---
+
 ## Example files index
 
 | File | Type | API key? | What it shows |
@@ -381,5 +400,6 @@ Expected output (abridged):
 | `demo_psychometric.py` | Python script | **no** | CIs, ICC, person-fit, DIF, McNemar |
 | `demo_order_aware_ranking.py` | Python script | **no** | order-aware BTL ratings, order effect with interval |
 | `demo_reliability_controls.py` | Python script | **no** | parse-failure accounting, provenance, cache resume, concurrency |
+| `demo_judge_drift.py` | Python script | **no** | judge-standard drift on a fixed item panel over repeated batches |
 | `demo_irt_weighting.py` | Python script | **no** | IRT judge weighting from calibration data |
 | `demo_rank_judge.py` | Python script | **no** | listwise ranking for N ≥ 7 systems |

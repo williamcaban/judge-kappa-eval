@@ -10,6 +10,7 @@ from __future__ import annotations
 import numpy as np
 import pytest
 
+from judge_kappa.bias import drift as drift_module
 from judge_kappa.bias.drift import (
     DriftObservation,
     JudgeStandardDriftDetector,
@@ -172,3 +173,55 @@ class TestFromVerdicts:
         )
         fail = next(e for e in result.drift if e.category == "fail")
         assert fail.flagged and fail.drift_pp_per_period == pytest.approx(5.0, abs=2.5)
+
+
+class TestIntervalSize:
+    """The CR1 factor keeps the null false-positive rate near the nominal 5%."""
+
+    def test_cr1_factor_matches_hand_computation(self):
+        rng = np.random.default_rng(11)
+        g, periods = 6, 4
+        item_idx = np.repeat(np.arange(g), periods)
+        t = np.tile(np.arange(periods), g).astype(float)
+        y = (rng.random(g * periods) < 0.4).astype(float)
+        t_dm = drift_module._demean(item_idx, t, g)
+        slope, se, stt = drift_module._within_slope(item_idx, t_dm, y, g)
+        y_dm = drift_module._demean(item_idx, y, g)
+        resid = y_dm - slope * t_dm
+        meat = sum(float(np.sum(t_dm[item_idx == i] * resid[item_idx == i])) ** 2 for i in range(g))
+        n = g * periods
+        expected = np.sqrt(g / (g - 1) * (n - 1) / (n - 2) * meat) / stt
+        assert se == pytest.approx(expected)
+
+    def test_null_false_positive_rate_is_near_nominal(self):
+        rng = np.random.default_rng(2)
+        hits = 0
+        reps = 600
+        for _ in range(reps):
+            rows = [
+                DriftObservation("j", f"i{i:02d}", float(p), "bad" if rng.random() < 0.3 else "ok")
+                for i in range(12)
+                for p in range(4)
+            ]
+            result = JudgeStandardDriftDetector().detect(observations=rows)
+            est = next((e for e in result.drift if e.category == "bad"), None)
+            hits += bool(est and est.flagged)
+        # Nominal 5% (seeded: 0.050). Counting the item effects in K (n_items + 1) gives 0.037.
+        assert 0.042 <= hits / reps <= 0.07
+
+
+class TestSharedFractionUndefined:
+    def test_none_when_one_half_has_a_flat_period_effect(self):
+        # Odd-numbered items never say "bad", so that half's period effect is flat at zero.
+        rng = np.random.default_rng(4)
+        rows = [
+            DriftObservation(
+                "j", f"item{i:03d}", float(p),
+                "bad" if (i % 2 == 0 and rng.random() < 0.2 + 0.05 * p) else "ok",
+            )
+            for i in range(40)
+            for p in range(6)
+        ]
+        est = _bad(JudgeStandardDriftDetector().detect(observations=rows))
+        assert est.not_estimated_reason is None
+        assert est.shared_fraction is None

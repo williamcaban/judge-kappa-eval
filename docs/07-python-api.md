@@ -57,6 +57,7 @@ from judge_kappa import (
     PositionalBiasDetector,
     VerbosityBiasDetector,
     DifferentialItemFunctioningDetector,  # v0.2: per-case DIF analysis
+    JudgeStandardDriftDetector,           # judge drift over time on a fixed item panel
 
     # Calibration
     IRTJudgeWeighter,   # v0.2: 2PL IRT-based panel weights from calibration data
@@ -484,6 +485,26 @@ report.run.judges[0].temperature          # what actually ran
 ```
 
 See [12-reliability-and-reproducibility.md](12-reliability-and-reproducibility.md).
+
+---
+
+## Pattern 16 — Judge-standard drift on a fixed item panel
+
+```python
+from judge_kappa import JudgeStandardDriftDetector
+from judge_kappa.bias import observations_from_verdicts
+
+# verdicts_by_period: {period: [JudgeVerdict, ...]}; period is a batch index, version index or months
+obs = observations_from_verdicts(verdicts_by_period)      # skips parse_failed verdicts
+result = JudgeStandardDriftDetector(min_drift_pp=1.0).detect(observations=obs)
+
+for e in result.drift:                                    # one DriftEstimate per judge and category
+    if e.not_estimated_reason is None:
+        print(e.judge_id, e.category, e.drift_pp_per_period, e.ci_low, e.ci_high, e.flagged)
+print(result.drift_flagged)
+```
+
+See [10-psychometric-methods.md](10-psychometric-methods.md) §11 for the method and what it does not cover.
 
 ---
 
