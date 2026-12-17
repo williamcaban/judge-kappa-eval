@@ -20,6 +20,8 @@ import math
 
 import numpy as np
 import pytest
+import sklearn
+from packaging.version import Version
 from sklearn.linear_model import LogisticRegression
 
 from judge_kappa.ranking import (
@@ -29,6 +31,9 @@ from judge_kappa.ranking import (
     fit_btl,
     order_effect_identifiable,
 )
+
+# Compares the release segment, so 1.10 pre-releases also take the alpha path.
+_SKLEARN_HAS_ALPHA = Version(sklearn.__version__).release >= (1, 10)
 
 
 def _logit(p: float) -> float:
@@ -89,9 +94,10 @@ class TestClosedForm:
         x_mat = np.array(rows)
         # Drop the last item's column (reference level) to remove the additive shift.
         design = np.delete(x_mat, n - 1, axis=1)
-        # C is the inverse L2 strength: 1e12 is an effectively unpenalised fit and avoids
-        # the penalty=None deprecation across scikit-learn versions.
-        clf = LogisticRegression(C=1e12, fit_intercept=False, solver="lbfgs", tol=1e-10, max_iter=5000)
+        # An effectively unpenalised fit (1e-12 L2 strength) that avoids the penalty=None
+        # deprecation. scikit-learn 1.10 deprecated C in favour of alpha=1/C.
+        strength = {"alpha": 1e-12} if _SKLEARN_HAS_ALPHA else {"C": 1e12}
+        clf = LogisticRegression(**strength, fit_intercept=False, solver="lbfgs", tol=1e-10, max_iter=5000)
         clf.fit(design, y)
         coef = clf.coef_[0]
         oracle_rel = np.append(coef[: n - 1], 0.0)   # scores relative to the reference item
