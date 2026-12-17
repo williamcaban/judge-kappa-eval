@@ -134,12 +134,18 @@ Anthropic + OpenRouter + vLLM + Ollama in one panel?
 ├─ Which eval cases are biased toward a judge model family?
 │   → DifferentialItemFunctioningDetector().analyze(verdicts)
 │
-└─ Cross-condition consistency (does prompt framing change model behavior?)
-    → BehavioralAlignmentMetric().compute(condition_verdicts)
+├─ Cross-condition consistency (does prompt framing change model behavior?)
+│   → BehavioralAlignmentMetric().compute(condition_verdicts)
+│
+└─ Closed-label scores (multiple choice, verdict classes): does the answer-extraction rule
+    change the number?
+    → GraderAudit().audit(items, options)
+    → GraderAuditReport.score_spread / non_compliance_rate / rule_sensitive
 
 See: docs/10-psychometric-methods.md  (full guide)
      examples/demo_psychometric.py    (runnable, no API key)
      examples/demo_irt_weighting.py   (runnable, no API key)
+     examples/demo_grader_audit.py    (runnable, no API key)
 ```
 
 ---
@@ -161,6 +167,7 @@ See: docs/10-psychometric-methods.md  (full guide)
 | Run faster without changing results | `max_workers=N` | `demo_reliability_controls.py` |
 | Quantify a judge's first-position preference (with CI) | PositionalBiasDetector.estimate_order_effect / TournamentEvaluator | `demo_order_aware_ranking.py` |
 | N-system ranking (N ≥ 7) | RankJudge | `demo_rank_judge.py` |
+| Check whether the answer-extraction rule moves a multiple-choice score | GraderAudit | `demo_grader_audit.py` |
 | Regulatory evidence | skill/dataset + regulatory config | `config_regulatory.yaml` |
 | Mixed providers (4 backends) | any panel/jury | `config_mixed_panel.yaml` |
 | Bootstrap CI for α | KrippendorffAlpha(bootstrap_ci=True) | `demo_psychometric.py` |

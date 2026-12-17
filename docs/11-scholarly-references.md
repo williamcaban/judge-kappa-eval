@@ -291,6 +291,18 @@ A practitioner can use this document to understand the theoretical basis of each
 
 ---
 
+## 23 — Grader fallback-rule audit
+
+**What it is.** Closed-label benchmarks score a model by first running a deterministic grader that turns the raw output into an answer label, then comparing that label with gold. Hasan and Lwowski audit eight peer-reviewed multimodal multiple-choice scorers and show that the grader rule alone moves reported accuracy by up to 22 points on identical model outputs, and by exactly zero wherever the model emits clean option letters. They propose a blinded human-plus-LLM-judge adjudication protocol (reported Cohen's kappa 0.956) to recover the intended answer and measure each rule against it. It is a WACV 2027 Evaluations and Datasets Track paper; only the abstract-level protocol is relied on here.
+
+**In judge-kappa.** `judge_kappa.graders.GraderAudit`. It replays one output set through a registry of extraction rules (`abstain`, `regex_first`, `regex_last`, `snap_to_closest`, or custom), reports per-rule score, abstention and fallback rates and the rule-induced spread, and gates an adjudicator's labels on Cohen's kappa against trusted labels before using them as a reference. The paper's blinding and tie-handling details were not verified from the full text, so the gate is a plain kappa threshold, and the rule set is a small string-heuristic registry, not the paper's code.
+
+**Primary sources.**
+- Hasan, A. J., & Lwowski, J. (2026). Same outputs, different scores: Auditing the unchecked graders of multimodal LLM benchmarks. *arXiv:2611.03377* (WACV 2027, Evaluations and Datasets Track). https://arxiv.org/abs/2611.03377. Code and data: https://github.com/ahmadhasan2k8/grader-audit
+- Cohen, J. (1960). A coefficient of agreement for nominal scales. *Educational and Psychological Measurement*, 20(1), 37–46. (the gate statistic; see entry 2)
+
+---
+
 ## Consolidated bibliography
 
 | # | Method | Key reference |
@@ -317,3 +329,4 @@ A practitioner can use this document to understand the theoretical basis of each
 | 20 | Balanced Position Calibration | Wang et al. (2024) *ACL* |
 | 21 | DIAL (design reference) | Cai et al. (2026) *arXiv:2609.31215* |
 | 22 | Judge-standard drift | Chen et al. (2026) *arXiv:2611.14333*; Cameron & Miller (2015) *J. Human Resources* |
+| 23 | Grader fallback-rule audit | Hasan & Lwowski (2026) *arXiv:2611.03377* (WACV 2027) |

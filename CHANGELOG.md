@@ -16,6 +16,14 @@ Versions follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   shared-drift check). `observations_from_verdicts` builds the input from `JudgeVerdict` lists and skips
   parse failures. `BiasResult` gains `drift` (a list of the new `DriftEstimate`) and `drift_flagged`; both
   default to empty/False, so existing results are unchanged. Closes the detector part of #52.
+- `judge_kappa.graders.GraderAudit` (issue #45): replays one set of raw model outputs through
+  several answer-extraction rules (`abstain`, `regex_first`, `regex_last`, `snap_to_closest`, or
+  your own) and reports per-rule score, abstention and fallback rates, the rule-induced score
+  spread, pairwise rule disagreement and the share of non-compliant outputs. An optional
+  adjudication gate (Cohen's kappa against trusted labels, default threshold 0.6) decides whether
+  an adjudicator's intended-answer labels may be used as a reference. Non-compliance is counted
+  separately from `ParseFailurePolicy`, which keeps governing judge replies. See
+  `docs/10-psychometric-methods.md` section 12 and `examples/demo_grader_audit.py`.
 
 ---
 

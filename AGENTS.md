@@ -188,6 +188,8 @@ src/judge_kappa/
 │   └── dif.py           # Differential Item Functioning
 ├── calibration/
 │   └── irt.py           # IRTJudgeWeighter (2PL MLE)
+├── graders/
+│   └── audit.py         # GraderAudit: grader fallback-rule sensitivity + kappa-gated adjudication
 ├── concurrency.py       # ordered_map: opt-in threads, results independent of scheduling
 ├── quality.py           # DataQuality: counts of unusable judge replies
 ├── provenance.py        # RunMetadata: versions, config and usage attached to reports
