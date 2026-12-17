@@ -36,6 +36,7 @@ from judge_kappa.graders import (
     GraderAudit,
     GraderAuditReport,
     GraderItem,
+    RulePairDisagreement,
     RuleResult,
 )
 from judge_kappa.judges import AssertionJudge, LLMJudge, PairwiseJudge, RankJudge, RubricJudge
@@ -105,7 +106,8 @@ __all__ = [
     "OrderEffectEstimate", "PositionalBiasDetector", "PositionalBiasReport",
     "VerbosityBiasDetector",
     # Graders
-    "AdjudicationGate", "GraderAudit", "GraderAuditReport", "GraderItem", "RuleResult",
+    "AdjudicationGate", "GraderAudit", "GraderAuditReport", "GraderItem", "RulePairDisagreement",
+    "RuleResult",
     # Calibration
     "IRTJudgeWeighter",
     # Ranking

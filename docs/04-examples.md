@@ -365,6 +365,31 @@ Expected output (abridged):
 
 ---
 
+## 15 — Grader fallback-rule audit
+
+**When to use:** you report accuracy on a closed-label task (multiple choice, verdict classes) and want to know how much the answer-extraction rule, not the model, moves the number.  
+**Script:** `examples/demo_grader_audit.py`  
+**No API key required** — fixed raw outputs.
+
+```bash
+python examples/demo_grader_audit.py
+```
+
+Expected output:
+```
+items: 8   non-compliant outputs: 62%
+rule              score  abstain  fallback  vs intended
+abstain             25%      62%        0%          25%
+regex_first         62%      12%       50%          50%
+regex_last          62%      12%       50%          50%
+snap_to_closest     50%       0%       62%          38%
+
+score spread across rules: 38% (at most 62%); rule-sensitive: True
+adjudication gate: kappa=0.7692 on 6 shared items (needs 0.6) passed=True
+```
+
+---
+
 ## Example files index
 
 | File | Type | API key? | What it shows |
@@ -383,3 +408,4 @@ Expected output (abridged):
 | `demo_reliability_controls.py` | Python script | **no** | parse-failure accounting, provenance, cache resume, concurrency |
 | `demo_irt_weighting.py` | Python script | **no** | IRT judge weighting from calibration data |
 | `demo_rank_judge.py` | Python script | **no** | listwise ranking for N ≥ 7 systems |
+| `demo_grader_audit.py` | Python script | **no** | answer-extraction rule sensitivity, kappa-gated adjudication |

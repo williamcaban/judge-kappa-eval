@@ -61,6 +61,11 @@ from judge_kappa import (
     # Calibration
     IRTJudgeWeighter,   # v0.2: 2PL IRT-based panel weights from calibration data
 
+    # Grader audit
+    GraderAudit,        # answer-extraction rule sensitivity of closed-label scores
+    GraderItem,         # one raw output + gold label
+    GraderAuditReport,  # per-rule scores, spread, adjudication gate (Pydantic)
+
     # Adapters
     SkillAdapter,
     DatasetAdapter,
@@ -456,6 +461,31 @@ fit = fit_btl(n_items=3, games=[ComparisonGame(case=0, i=0, j=1, order=1, outcom
 ```
 
 See [10-psychometric-methods.md](10-psychometric-methods.md) §10 for the model and its limits.
+
+---
+
+## Pattern 16 — Grader fallback-rule audit
+
+```python
+from judge_kappa import GraderAudit, GraderItem
+
+items = [
+    GraderItem("q1", "B", gold="B"),
+    GraderItem("q2", "The answer is B", gold="B"),
+    GraderItem("q3", "A careful read: not C, so the answer is D", gold="D"),
+]
+# adjudicated= / trusted= are optional: an adjudicator's intended-answer labels, gated by
+# Cohen's kappa against trusted labels before they are used as a reference.
+report = GraderAudit(spread_threshold=0.02, min_kappa=0.6).audit(
+    items, options=["A", "B", "C", "D"]
+)
+print(report.non_compliance_rate, report.score_spread, report.rule_sensitive)
+for name, rule in report.rules.items():
+    print(name, rule.score, rule.abstain_rate, rule.fallback_rate)
+print(report.model_dump_json())   # the report is a Pydantic model
+```
+
+Pass `rules={"name": callable}` to audit your own extraction rule; a rule takes `(text, options)` and returns `RuleOutcome(label, fallback)`. See [10-psychometric-methods.md](10-psychometric-methods.md) §11.
 
 ---
 

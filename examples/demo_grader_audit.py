@@ -28,9 +28,13 @@ RAW = [
 
 def main() -> None:
     items = [GraderItem(f"q{i}", raw, gold) for i, (raw, gold) in enumerate(RAW)]
-    # What an adjudicator (here: a human) says each output intends, on every item.
-    intended = {f"q{i}": gold for i, (_, gold) in enumerate(RAW)}
-    report = GraderAudit().audit(items, OPTIONS, adjudicated=intended, trusted=intended)
+    # The adjudicator (for example an LLM judge) states the answer each output intends. A human
+    # labels the same thing on a calibration subset (the first six items); the adjudicator's
+    # labels are only used if they agree with the human's closely enough (kappa gate).
+    adjudicated = {f"q{i}": gold for i, (_, gold) in enumerate(RAW)}
+    adjudicated["q5"] = "B"           # the adjudicator misreads "I think it is (C)."
+    trusted = {f"q{i}": gold for i, (_, gold) in enumerate(RAW[:6])}
+    report = GraderAudit(min_kappa=0.6).audit(items, OPTIONS, adjudicated, trusted)
 
     print(f"items: {report.n_items}   non-compliant outputs: {report.non_compliance_rate:.0%}")
     print(f"{'rule':<16}{'score':>7}{'abstain':>9}{'fallback':>10}{'vs intended':>13}")
@@ -47,7 +51,10 @@ def main() -> None:
     )
     gate = report.adjudication
     if gate is not None:
-        print(f"adjudication gate: kappa={gate.kappa} passed={gate.passed}")
+        print(
+            f"adjudication gate: kappa={gate.kappa} on {gate.n_items} shared items "
+            f"(needs {gate.min_kappa}) passed={gate.passed}"
+        )
 
 
 if __name__ == "__main__":

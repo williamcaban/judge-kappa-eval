@@ -60,6 +60,32 @@ class TestRules:
         outcome = snap_to_closest("no idea at all", OPTIONS)
         assert outcome.label in OPTIONS and outcome.fallback
 
+    @pytest.mark.parametrize("text", ["red apple", " Red Apple. ", "(red apple)", "red apple)"])
+    def test_multi_word_option_is_clean(self, text):
+        assert is_clean_answer(text, ["red apple", "blue whale"]) == "red apple"
+
+    def test_multi_word_option_is_not_non_compliant(self):
+        options = ["red apple", "blue whale"]
+        items = _items([("red apple", "red apple"), ("Blue Whale", "blue whale")])
+        report = GraderAudit().audit(items, options)
+        assert report.non_compliance_rate == 0.0
+        assert report.rules["abstain"].abstain_rate == 0.0
+        assert report.rules["abstain"].score == 1.0
+        assert report.score_spread == 0.0
+
+    def test_multi_word_option_inside_prose_is_found_case_insensitively(self):
+        options = ["red apple", "blue whale"]
+        assert regex_first("I pick the RED APPLE here", options) == RuleOutcome("red apple", True)
+
+    def test_single_letter_labels_match_prose_case_sensitively(self):
+        # lower-case "a" is an ordinary word, so it is not an option token; "b" is not "B".
+        assert regex_first("a good guess is b", OPTIONS) == RuleOutcome(None)
+        assert regex_first("a good guess is B", OPTIONS) == RuleOutcome("B", True)
+
+    def test_clean_answer_is_case_insensitive_but_prose_is_not(self):
+        assert abstain("b", OPTIONS) == RuleOutcome("B")
+        assert regex_last("the answer is b", OPTIONS) == RuleOutcome(None)
+
     def test_snap_chooses_most_similar_option_text(self):
         options = ["red apple", "blue whale"]
         assert snap_to_closest("a blue whale", options).label == "blue whale"
@@ -72,7 +98,7 @@ class TestAudit:
         assert report.score_spread == 0.0
         assert not report.rule_sensitive
         assert all(r.score == pytest.approx(2 / 3, abs=1e-6) for r in report.rules.values())
-        assert all(v == 0.0 for v in report.pairwise_disagreement.values())
+        assert all(d.rate == 0.0 for d in report.pairwise_disagreement)
 
     def test_rule_choice_moves_score_only_through_unclean_outputs(self):
         rows = [
@@ -94,13 +120,14 @@ class TestAudit:
         assert report.rules["snap_to_closest"].abstain_rate == 0.0
         assert report.score_spread == pytest.approx(max(scores.values()) - min(scores.values()))
         assert report.rule_sensitive
-        assert report.score_spread <= report.max_possible_spread
+        assert report.score_spread <= report.max_possible_spread <= report.non_compliance_rate
 
     def test_pairwise_disagreement_counts_label_differences(self):
         rows = [("A", "A"), ("A careful read: not C, so B", "B")]
         report = GraderAudit().audit(_items(rows), OPTIONS)
-        assert report.pairwise_disagreement[("regex_first", "regex_last")] == 0.5
-        assert report.pairwise_disagreement[("abstain", "regex_last")] == 0.5
+        rates = {(d.rule_a, d.rule_b): d.rate for d in report.pairwise_disagreement}
+        assert rates[("regex_first", "regex_last")] == 0.5
+        assert rates[("abstain", "regex_last")] == 0.5
 
     def test_threshold_controls_flag(self):
         rows = [("A", "A")] * 49 + [("the answer is B", "B")]
@@ -116,6 +143,23 @@ class TestAudit:
         )
         assert report.rules["always_a"].score == 0.5
         assert report.rules["strict"].score == 0.5
+
+    def test_bound_holds_for_custom_rules_that_disagree_on_clean_output(self):
+        report = GraderAudit(rules={"strict": abstain, "always_a": _always_a}).audit(
+            _items([("B", "B")]), OPTIONS
+        )
+        assert report.non_compliance_rate == 0.0
+        assert report.score_spread == 1.0
+        assert report.max_possible_spread == 1.0
+        assert report.score_spread <= report.max_possible_spread
+
+    def test_report_round_trips_through_json(self):
+        rows = [("A", "A"), ("A careful read: not C, so B", "B")]
+        labels = {"q0": "A", "q1": "B"}
+        report = GraderAudit().audit(_items(rows), OPTIONS, labels, dict(labels))
+        restored = type(report).model_validate_json(report.model_dump_json())
+        assert restored == report
+        assert restored.pairwise_disagreement[0].rule_a == "abstain"
 
     def test_validation(self):
         with pytest.raises(ValueError, match="at least two rules"):
@@ -169,3 +213,14 @@ class TestAdjudicationGate:
 
     def test_no_adjudication_means_no_gate(self):
         assert GraderAudit().audit(_items(self.ROWS), OPTIONS).adjudication is None
+
+    def test_gate_with_a_disagreeing_adjudicator_is_estimated_below_one(self):
+        # The demo's scenario: the adjudicator misreads one of six calibration items.
+        gold = ["B", "C", "A", "B", "D", "C", "A", "B"]
+        items = _items([("x", g) for g in gold])
+        adjudicated = {f"q{i}": g for i, g in enumerate(gold)}
+        adjudicated["q5"] = "B"
+        trusted = {f"q{i}": g for i, g in enumerate(gold[:6])}
+        gate = GraderAudit(min_kappa=0.6).audit(items, OPTIONS, adjudicated, trusted).adjudication
+        assert gate is not None and gate.n_items == 6
+        assert gate.kappa is not None and 0.6 <= gate.kappa < 1.0 and gate.passed

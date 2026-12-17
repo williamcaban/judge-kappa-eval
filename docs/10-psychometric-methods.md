@@ -601,11 +601,11 @@ For closed-label tasks (multiple choice, verdict classes) a deterministic *grade
 | `rules[name].abstain_rate` | Share of outputs the rule returned no label for |
 | `rules[name].fallback_rate` | Share of labels recovered from a non-clean output |
 | `score_spread` | Highest minus lowest rule score (rule-induced) |
-| `max_possible_spread` | Equals `non_compliance_rate`; the spread can never exceed it |
+| `max_possible_spread` | Share of items on which the rules do not all return the same label; `score_spread` can never exceed it. For the built-in rules it is at most `non_compliance_rate`, because they agree on clean outputs; a custom rule that disagrees on clean outputs raises it |
 | `rule_sensitive` | `score_spread > spread_threshold` (default 0.02) |
-| `pairwise_disagreement` | Share of items on which two rules return different labels |
+| `pairwise_disagreement` | List of `{rule_a, rule_b, rate}`: share of items on which two rules return different labels |
 
-Built-in rules: `abstain` (only a clean label is accepted), `regex_first` and `regex_last` (first or last standalone option token in the text), `snap_to_closest` (nearest option by string similarity; never abstains). Pass your own `{name: callable}` registry to audit the rule you actually use; a rule is `(text, options) -> RuleOutcome(label, fallback)`.
+The report is a Pydantic model, so `report.model_dump_json()` works. Built-in rules: `abstain` (only a clean label is accepted), `regex_first` and `regex_last` (first or last standalone option token in the text), `snap_to_closest` (nearest option by string similarity; never abstains). Pass your own `{name: callable}` registry to audit the rule you actually use; a rule is `(text, options) -> RuleOutcome(label, fallback)`.
 
 ### Non-compliance and `ParseFailurePolicy`
 
@@ -635,7 +635,8 @@ for name, rule in report.rules.items():
 
 - A large `score_spread` means the headline number depends on the grader. Report the rule with the score, or fix the output format (a stricter prompt) until `non_compliance_rate` is near zero.
 - A small spread with high `non_compliance_rate` means the rules happen to resolve the messy outputs the same way, not that they are right; use the adjudication gate to check.
-- The rules are string heuristics for short closed-label answers. Free-form answers need a custom rule.
+- The rules are string heuristics for short closed-label answers; options may be multi-word. Free-form answers need a custom rule.
+- Matching is case-insensitive for a whole-output answer and for labels longer than one character, but case-sensitive for one-character labels found inside prose (lower-case `a` is an ordinary word, so `"a good guess is b"` yields no label while `"... is B"` does).
 - The article trap ("A careful read…") is a real failure mode of `regex_first` for letter options; `regex_last` avoids it but fails on answers followed by trailing prose that mentions a letter.
 - The paper's blinding and tie-handling protocol for adjudication was not verified from the full text; the gate here is a plain kappa threshold.
 

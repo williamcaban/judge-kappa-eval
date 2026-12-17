@@ -7,6 +7,9 @@ replays one set of raw outputs through several such rules and reports, per rule,
 abstention rate and the fallback rate, plus the spread across rules. The spread is rule-induced:
 it cannot come from the model, because every rule sees identical outputs.
 
+Reference: Hasan & Lwowski (2026), "Same Outputs, Different Scores: Auditing the Unchecked Graders
+of Multimodal LLM Benchmarks", arXiv:2611.03377 (WACV 2027). See docs/11-scholarly-references.md.
+
 Non-compliance and ``ParseFailurePolicy``
 -----------------------------------------
 ``LLMJudge`` handles *judge replies* that are not valid JSON: ``on_parse_failure="flag"`` keeps a
@@ -24,11 +27,11 @@ import difflib
 import itertools
 import re
 from collections.abc import Callable, Mapping, Sequence
-from dataclasses import dataclass, field
+from dataclasses import dataclass
 
+from pydantic import BaseModel, Field
 from sklearn.metrics import cohen_kappa_score
 
-_CLEAN = re.compile(r"\(?\s*([A-Za-z0-9]+)\s*\)?[.)]?")
 _MIN_GATE_ITEMS = 2
 
 
@@ -59,22 +62,40 @@ GraderRule = Callable[[str, Sequence[str]], RuleOutcome]
 def is_clean_answer(text: str, options: Sequence[str]) -> str | None:
     """Return the option label when ``text`` is nothing but one option, else None.
 
-    Accepts surrounding whitespace, one pair of parentheses and a trailing ``.`` or ``)``
-    (``"B"``, ``" (b). "``). Matching is case-insensitive; the label is returned as written in
-    ``options``.
+    The whole output must be one option, optionally wrapped in one pair of parentheses and
+    followed by a ``.`` or ``)``. Options may be multi-word or contain punctuation (``"red apple"``).
+    Matching is case-insensitive; the label is returned as written in ``options``.
     """
-    match = _CLEAN.fullmatch(text.strip())
-    if match is None:
-        return None
     by_lower = {o.lower(): o for o in options}
-    return by_lower.get(match.group(1).lower())
+    stripped = text.strip()
+    unwrapped = stripped[1:] if stripped.startswith("(") else stripped
+    candidates = (
+        stripped,
+        unwrapped.rstrip(".)").strip(),
+        unwrapped.removesuffix(")").removesuffix(".").strip(),
+    )
+    for candidate in candidates:
+        found = by_lower.get(candidate.lower())
+        if found is not None:
+            return found
+    return None
 
 
 def _standalone_matches(text: str, options: Sequence[str]) -> list[str]:
-    """Option labels appearing as standalone tokens in ``text``, in order (case-sensitive)."""
+    """Option labels appearing as standalone tokens in ``text``, in order.
+
+    A one-character label (``"A"``) matches case-sensitively, because lower-case ``a`` is an
+    ordinary word; a longer label (``"red apple"``) matches case-insensitively. This differs
+    from ``is_clean_answer``, which is case-insensitive because the whole output is the answer.
+    Labels are returned as written in ``options``.
+    """
     ordered = sorted(options, key=len, reverse=True)
-    pattern = "|".join(re.escape(o) for o in ordered)
-    return re.findall(rf"(?<![A-Za-z0-9])({pattern})(?![A-Za-z0-9])", text)
+    pattern = "|".join(
+        f"(?-i:{re.escape(o)})" if len(o) == 1 else f"(?i:{re.escape(o)})" for o in ordered
+    )
+    by_lower = {o.lower(): o for o in options}
+    found = re.findall(rf"(?<![A-Za-z0-9])(?:{pattern})(?![A-Za-z0-9])", text)
+    return [by_lower[f.lower()] for f in found]
 
 
 def abstain(text: str, options: Sequence[str]) -> RuleOutcome:
@@ -124,22 +145,20 @@ DEFAULT_RULES: dict[str, GraderRule] = {
 }
 
 
-@dataclass
-class RuleResult:
+class RuleResult(BaseModel):
     """Score and accounting for one rule over all items."""
 
     rule: str
     score: float              # fraction of items whose label equals gold (abstentions = wrong)
     abstain_rate: float       # no label returned
     fallback_rate: float      # label recovered from a non-clean output
-    labels: dict[str, str | None] = field(default_factory=dict)
+    labels: dict[str, str | None] = Field(default_factory=dict)
     # Fraction of items where the label equals the adjudicated intended answer. None unless the
     # adjudication gate passed.
     adjudicated_agreement: float | None = None
 
 
-@dataclass
-class AdjudicationGate:
+class AdjudicationGate(BaseModel):
     """Kappa gate on an adjudicator's labels before they are trusted as a reference.
 
     The adjudicator reads each raw output and states the answer it intends. Those labels are only
@@ -154,18 +173,29 @@ class AdjudicationGate:
     not_estimated_reason: str | None = None   # too_few_items | no_label_variation
 
 
-@dataclass
-class GraderAuditReport:
-    """Replay of one output set through several grader rules."""
+class RulePairDisagreement(BaseModel):
+    """Share of items on which two rules return different labels."""
+
+    rule_a: str
+    rule_b: str
+    rate: float
+
+
+class GraderAuditReport(BaseModel):
+    """Replay of one output set through several grader rules (JSON-serialisable)."""
 
     n_items: int
     non_compliance_rate: float          # outputs that were not a clean label (rule-independent)
     rules: dict[str, RuleResult]
     score_spread: float                 # max rule score minus min rule score
-    max_possible_spread: float          # equals non_compliance_rate: the clean items cannot differ
+    # Share of items on which the rules do not all return the same label. Any two rule scores
+    # differ by at most this much, so ``score_spread <= max_possible_spread`` always holds. For
+    # the built-in rules it is at most ``non_compliance_rate`` (they agree on clean outputs); a
+    # custom rule that disagrees on clean outputs can push it higher.
+    max_possible_spread: float
     rule_sensitive: bool                # score_spread > spread_threshold
     spread_threshold: float
-    pairwise_disagreement: dict[tuple[str, str], float]   # share of items with different labels
+    pairwise_disagreement: list[RulePairDisagreement]
     adjudication: AdjudicationGate | None = None
 
 
@@ -255,18 +285,23 @@ class GraderAudit:
 
         scores = [r.score for r in results.values()]
         spread = round(max(scores) - min(scores), 6)
-        disagreement = {
-            (a, b): round(
-                sum(results[a].labels[i.id] != results[b].labels[i.id] for i in items) / n, 6
+        disagreement = [
+            RulePairDisagreement(
+                rule_a=a,
+                rule_b=b,
+                rate=round(
+                    sum(results[a].labels[i.id] != results[b].labels[i.id] for i in items) / n, 6
+                ),
             )
             for a, b in itertools.combinations(results, 2)
-        }
+        ]
+        n_split = sum(len({r.labels[i.id] for r in results.values()}) > 1 for i in items)
         return GraderAuditReport(
             n_items=n,
             non_compliance_rate=round(n_unclean / n, 6),
             rules=results,
             score_spread=spread,
-            max_possible_spread=round(n_unclean / n, 6),
+            max_possible_spread=round(n_split / n, 6),
             rule_sensitive=spread > self._spread_threshold,
             spread_threshold=self._spread_threshold,
             pairwise_disagreement=disagreement,
@@ -284,7 +319,13 @@ class GraderAudit:
         """
         shared = sorted(set(adjudicated) & set(trusted or {}))
         if trusted is None or len(shared) < _MIN_GATE_ITEMS:
-            return AdjudicationGate(None, len(shared), self._min_kappa, False, "too_few_items")
+            return AdjudicationGate(
+                kappa=None,
+                n_items=len(shared),
+                min_kappa=self._min_kappa,
+                passed=False,
+                not_estimated_reason="too_few_items",
+            )
         vocabulary = {
             label: k
             for k, label in enumerate(
@@ -295,9 +336,16 @@ class GraderAudit:
         r2 = [vocabulary[trusted[s]] for s in shared]
         if len(set(r1) | set(r2)) < 2:
             return AdjudicationGate(
-                None, len(shared), self._min_kappa, False, "no_label_variation"
+                kappa=None,
+                n_items=len(shared),
+                min_kappa=self._min_kappa,
+                passed=False,
+                not_estimated_reason="no_label_variation",
             )
         kappa = float(cohen_kappa_score(r1, r2))
         return AdjudicationGate(
-            round(kappa, 4), len(shared), self._min_kappa, kappa >= self._min_kappa
+            kappa=round(kappa, 4),
+            n_items=len(shared),
+            min_kappa=self._min_kappa,
+            passed=kappa >= self._min_kappa,
         )
