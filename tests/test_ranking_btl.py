@@ -32,7 +32,8 @@ from judge_kappa.ranking import (
     order_effect_identifiable,
 )
 
-_SKLEARN_HAS_ALPHA = Version(sklearn.__version__) >= Version("1.10")
+# Compares the release segment, so 1.10 pre-releases also take the alpha path.
+_SKLEARN_HAS_ALPHA = Version(sklearn.__version__).release >= (1, 10)
 
 
 def _logit(p: float) -> float:
