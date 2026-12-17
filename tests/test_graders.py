@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+import time
+
 import pytest
 
 from judge_kappa.graders import (
@@ -259,3 +261,8 @@ class TestReviewRegressions:
         assert not report.adjudication.passed
         assert report.adjudication.n_items == 0
         assert all(r.adjudicated_agreement is None for r in report.rules.values())
+
+    def test_long_whitespace_run_does_not_backtrack(self):
+        start = time.perf_counter()
+        assert is_clean_answer("A" + " " * 50_000 + "X", ["A", "B"]) is None
+        assert time.perf_counter() - start < 2.0

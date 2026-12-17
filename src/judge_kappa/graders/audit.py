@@ -69,7 +69,8 @@ def is_clean_answer(text: str, options: Sequence[str]) -> str | None:
     stripped = text.strip()
     # Match each complete option inside the permitted wrapper, so punctuation that belongs to
     # the option (``"Yes."``) is never stripped. An exact match wins over a wrapped one.
-    for wrapped in ("{}", r"\(?\s*{}\s*\.?\s*\)?\s*\.?"):
+    # Every ``\s*`` is tied to a literal, which keeps matching linear on long whitespace runs.
+    for wrapped in ("{}", r"(?:\(\s*)?{}(?:\s*\.)?(?:\s*\))?(?:\s*\.)?"):
         for option in options:
             if re.fullmatch(wrapped.format(re.escape(option)), stripped, re.IGNORECASE):
                 return option
