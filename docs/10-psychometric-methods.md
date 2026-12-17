@@ -18,6 +18,7 @@ judge-kappa v0.2 adds nine psychometrically grounded capabilities. This document
 | Listwise ranking for N ≥ 7 | `RankJudge` | `demo_rank_judge.py` |
 | Order-aware BTL ranking + display-order effect | `fit_btl`, `bootstrap_btl`, `TournamentEvaluator`, `PositionalBiasDetector.estimate_order_effect` | `demo_order_aware_ranking.py` |
 | Output length for verbosity bias | `VerbosityBiasDetector` (reads `JudgeVerdict.output_token_count`) | none (see §9) |
+| Judge-standard drift over time | `JudgeStandardDriftDetector` | `demo_judge_drift.py` (see §11) |
 
 Run all demos without an API key:
 
@@ -583,6 +584,53 @@ python examples/demo_order_aware_ranking.py
 ```
 
 No API key required.
+
+---
+
+## 11 — Judge-standard drift
+
+### Why it matters
+
+A judge re-run on the same items over weeks or model versions can become stricter or more lenient: the rate of a verdict category ("fail", "both are bad") moves while the items do not. Absolute scores, pass rates and any preference data built from them then carry a drift that looks like a change in the systems being judged. Chen, Zheng and Zhu (2026) measured this for human raters on fixed model pairs; the design (fixed items, repeated verdicts over time) applies directly to an LLM judge.
+
+### API
+
+```python
+from judge_kappa.bias import JudgeStandardDriftDetector, observations_from_verdicts
+
+# verdicts_by_period: {period: [JudgeVerdict, ...]}; period is any number you choose
+observations = observations_from_verdicts(verdicts_by_period)   # parse failures are skipped
+result = JudgeStandardDriftDetector(min_drift_pp=1.0).detect(observations=observations)
+
+for e in result.drift:
+    print(e.judge_id, e.category, e.drift_pp_per_period, (e.ci_low, e.ci_high), e.flagged)
+```
+
+`observations_from_verdicts` thresholds `score` at 0.5 into `pass`/`fail` by default; pass `category=` to bucket verdicts differently. You can also build `DriftObservation(judge_id, item_id, period, category)` records directly.
+
+### Method
+
+For each judge and category, `y = 1` when the verdict has the category. The detector regresses `y` on the period with item fixed effects (the within-item slope), with item-clustered standard errors and a t interval on `n_items - 1` degrees of freedom. `drift_pp_per_period` is 100 times the slope. `flagged` is True when the 95% interval excludes zero and `|drift| >= min_drift_pp`. It is a per-category descriptive flag: there is no correction across judges or categories.
+
+**Time unit.** `period` is whatever number you pass: a batch index, a judge-version index or months since a start date. Drift is reported per one unit, so pick the unit you want to read ("pp per month"). The panel need not be balanced, but each item needs at least two distinct periods.
+
+**Shared-drift check.** `shared_fraction` splits the items into two alternating halves of the sorted item ids, estimates the period effect on one half and regresses the other half on it, both ways, clipped to [0, 1]. Near 1: the period effect is common to both halves, which points to judge-wide drift. Near 0: the change sits in some items, which points to item-specific change. Because the halves follow sorted item ids, a drift concentrated in items that sort into one half is the case it detects best; treat it as a screening aid, not a test.
+
+**Parse failures.** Verdicts with `parse_failed=True` carry fallback scores, not judgements, so they are excluded. A changing parse-failure rate would otherwise register as drift.
+
+### When it cannot estimate
+
+An entry has `not_estimated_reason` set (numeric fields `None`, `flagged` False) when there are fewer than 3 items (`too_few_items`), a single period (`too_few_periods`) or the category never varies (`no_category_variation`). Check it before reading a missing drift as "no drift".
+
+### Run the demo
+
+```bash
+python examples/demo_judge_drift.py
+```
+
+### Related
+
+`ParseFailurePolicy` controls whether unusable replies raise or are flagged; this detector requires the "flag" outcome to be excluded as above.
 
 ---
 
