@@ -24,6 +24,7 @@ from judge_kappa.agreement import (
 from judge_kappa.bias import (
     BiasDetector,
     DifferentialItemFunctioningDetector,
+    JudgeStandardDriftDetector,
     OrderEffectEstimate,
     PositionalBiasDetector,
     PositionalBiasReport,
@@ -49,6 +50,7 @@ from judge_kappa.models import (
     CalibrationExample,
     CaseResult,
     DataQuality,
+    DriftEstimate,
     EvalCase,
     EvalReport,
     JudgeFitResult,
@@ -78,7 +80,7 @@ __all__ = [
     "JuryEvaluator",
     # Models
     "AggregationStrategy", "AgreementResult", "Assertion", "BackendRecord", "BiasResult",
-    "CalibrationExample", "CaseResult", "DataQuality", "EvalCase", "EvalReport",
+    "CalibrationExample", "CaseResult", "DataQuality", "DriftEstimate", "EvalCase", "EvalReport",
     "JudgeFitResult", "JudgeRecord", "JudgeVerdict", "PairwiseCaseResult", "PairwiseReport",
     "RubricDimension", "RunMetadata", "ScaleType", "UpliftSignificance", "UsageSummary",
     "Variant", "VariantResult",
@@ -94,7 +96,7 @@ __all__ = [
     "AgreementMetric", "BehavioralAlignmentMetric", "CohenKappa",
     "KrippendorffAlpha", "PersonFitAnalyzer",
     # Bias
-    "BiasDetector", "DifferentialItemFunctioningDetector",
+    "BiasDetector", "DifferentialItemFunctioningDetector", "JudgeStandardDriftDetector",
     "OrderEffectEstimate", "PositionalBiasDetector", "PositionalBiasReport",
     "VerbosityBiasDetector",
     # Calibration

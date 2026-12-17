@@ -9,6 +9,14 @@ Versions follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+### Added
+
+- `JudgeStandardDriftDetector` (`judge_kappa.bias`): estimates drift in a judge's verdict-category rates
+  on a fixed item panel over time (item fixed effects, item-clustered 95% interval, split-half
+  shared-drift check). `observations_from_verdicts` builds the input from `JudgeVerdict` lists and skips
+  parse failures. `BiasResult` gains `drift` (a list of the new `DriftEstimate`) and `drift_flagged`; both
+  default to empty/False, so existing results are unchanged. Closes the detector part of #52.
+
 ---
 
 ## [0.4.1] — 2026-11-25
