@@ -57,6 +57,7 @@ from judge_kappa import (
     PositionalBiasDetector,
     VerbosityBiasDetector,
     DifferentialItemFunctioningDetector,  # v0.2: per-case DIF analysis
+    JudgeStandardDriftDetector,           # judge drift over time on a fixed item panel
 
     # Calibration
     IRTJudgeWeighter,   # v0.2: 2PL IRT-based panel weights from calibration data
@@ -464,31 +465,6 @@ See [10-psychometric-methods.md](10-psychometric-methods.md) §10 for the model 
 
 ---
 
-## Pattern 16 — Grader fallback-rule audit
-
-```python
-from judge_kappa import GraderAudit, GraderItem
-
-items = [
-    GraderItem("q1", "B", gold="B"),
-    GraderItem("q2", "The answer is B", gold="B"),
-    GraderItem("q3", "A careful read: not C, so the answer is D", gold="D"),
-]
-# adjudicated= / trusted= are optional: an adjudicator's intended-answer labels, gated by
-# Cohen's kappa against trusted labels before they are used as a reference.
-report = GraderAudit(spread_threshold=0.02, min_kappa=0.6).audit(
-    items, options=["A", "B", "C", "D"]
-)
-print(report.non_compliance_rate, report.score_spread, report.rule_sensitive)
-for name, rule in report.rules.items():
-    print(name, rule.score, rule.abstain_rate, rule.fallback_rate)
-print(report.model_dump_json())   # the report is a Pydantic model
-```
-
-To audit your own extraction rule, add it to the defaults with `rules={**DEFAULT_RULES, "mine": my_rule}` (import `DEFAULT_RULES` from `judge_kappa.graders`). `rules` replaces the registry and needs at least two rules to compare. A rule takes `(text, options)` and returns `RuleOutcome(label, fallback)`. See [10-psychometric-methods.md](10-psychometric-methods.md) §11.
-
----
-
 ## Pattern 15 — Reliable, resumable runs (v0.3.1)
 
 ```python
@@ -514,6 +490,51 @@ report.run.judges[0].temperature          # what actually ran
 ```
 
 See [12-reliability-and-reproducibility.md](12-reliability-and-reproducibility.md).
+
+---
+
+## Pattern 16 — Judge-standard drift on a fixed item panel
+
+```python
+from judge_kappa import JudgeStandardDriftDetector
+from judge_kappa.bias import observations_from_verdicts
+
+# verdicts_by_period: {period: [JudgeVerdict, ...]}; period is a batch index, version index or months
+obs = observations_from_verdicts(verdicts_by_period)      # skips parse_failed verdicts
+result = JudgeStandardDriftDetector(min_drift_pp=1.0).detect(observations=obs)
+
+for e in result.drift:                                    # one DriftEstimate per judge and category
+    if e.not_estimated_reason is None:
+        print(e.judge_id, e.category, e.drift_pp_per_period, e.ci_low, e.ci_high, e.flagged)
+print(result.drift_flagged)
+```
+
+See [10-psychometric-methods.md](10-psychometric-methods.md) §11 for the method and what it does not cover.
+
+---
+
+## Pattern 17 — Grader fallback-rule audit
+
+```python
+from judge_kappa import GraderAudit, GraderItem
+
+items = [
+    GraderItem("q1", "B", gold="B"),
+    GraderItem("q2", "The answer is B", gold="B"),
+    GraderItem("q3", "A careful read: not C, so the answer is D", gold="D"),
+]
+# adjudicated= / trusted= are optional: an adjudicator's intended-answer labels, gated by
+# Cohen's kappa against trusted labels before they are used as a reference.
+report = GraderAudit(spread_threshold=0.02, min_kappa=0.6).audit(
+    items, options=["A", "B", "C", "D"]
+)
+print(report.non_compliance_rate, report.score_spread, report.rule_sensitive)
+for name, rule in report.rules.items():
+    print(name, rule.score, rule.abstain_rate, rule.fallback_rate)
+print(report.model_dump_json())   # the report is a Pydantic model
+```
+
+To audit your own extraction rule, add it to the defaults with `rules={**DEFAULT_RULES, "mine": my_rule}` (import `DEFAULT_RULES` from `judge_kappa.graders`). `rules` replaces the registry and needs at least two rules to compare. A rule takes `(text, options)` and returns `RuleOutcome(label, fallback)`. See [10-psychometric-methods.md](10-psychometric-methods.md) §12.
 
 ---
 

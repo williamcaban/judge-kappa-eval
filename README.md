@@ -38,6 +38,7 @@ Unified LLM evaluation that bridges **agent-skills-eval** (A/B uplift, assertion
 | Positional bias detection | ❌ | ❌ | ✅ |
 | Verbosity bias detection | ❌ | ❌ | ✅ |
 | Differential Item Functioning (DIF) | ❌ | ❌ | ✅ |
+| Judge-standard drift over time | ❌ | ❌ | ✅ |
 | Behavioral alignment metric (DISC-style) | ❌ | ❌ | ✅ |
 | Pairwise preference rates | ❌ | ❌ | ✅ |
 | N-system Elo tournament (N ≤ 6) | ❌ | ❌ | ✅ |
@@ -159,6 +160,7 @@ python examples/demo_rank_judge.py
 | `examples/config_regulatory.yaml` | yes | Full bias evidence for compliance submissions |
 | `examples/config_mixed_panel.yaml` | yes | Anthropic + OpenRouter + vLLM + Ollama in one panel |
 | `examples/demo_psychometric.py` | **no** | Bootstrap CI, ICC, person-fit, DIF, behavioral alignment, McNemar |
+| `examples/demo_judge_drift.py` | **no** | Judge-standard drift on a fixed item panel over repeated batches |
 | `examples/demo_irt_weighting.py` | **no** | IRT 2PL judge weighting from calibration data |
 | `examples/demo_rank_judge.py` | **no** | Listwise ranking for 8 systems (98% call reduction) |
 

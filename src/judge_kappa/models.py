@@ -210,6 +210,30 @@ class JudgeFitResult(BaseModel):
     flagged_inconsistent: bool   # True when |lz| > 1.96
 
 
+class DriftEstimate(BaseModel):
+    """Drift of one judge's rate for one verdict category, from ``JudgeStandardDriftDetector``.
+
+    ``drift_pp_per_period`` is the within-item change in the category's rate, in percentage points
+    per unit of the caller's period axis. Numeric fields are ``None`` when ``not_estimated_reason``
+    is set; check it before reading a ``None`` as "no drift".
+    """
+    judge_id: str
+    category: str
+    n_items: int = 0
+    n_observations: int = 0
+    n_periods: int = 0
+    drift_pp_per_period: float | None = None
+    ci_low: float | None = None                # 95% cluster-robust interval, items as clusters
+    ci_high: float | None = None
+    # Loading of one half of the items' change on the other half's period effect, clipped to
+    # [0, 1]: near 1 = judge-wide drift, near 0 = item-specific. None when undefined.
+    shared_fraction: float | None = None
+    flagged: bool = False
+    not_estimated_reason: (
+        Literal["too_few_items", "too_few_periods", "no_category_variation"] | None
+    ) = None
+
+
 class BiasResult(BaseModel):
     """Bias diagnostics: positional flip rate and order effect, and verbosity correlation."""
     positional_bias_rate: float = 0.0          # fraction of cases with position flip
@@ -232,6 +256,10 @@ class BiasResult(BaseModel):
     verbosity_not_estimated_reason: (
         Literal["too_few_measured", "constant_scores", "constant_lengths"] | None
     ) = None
+    # Judge-standard drift (JudgeStandardDriftDetector): one entry per judge and category, and
+    # whether any entry was flagged. Empty when the detector was not run.
+    drift: list[DriftEstimate] = Field(default_factory=list)
+    drift_flagged: bool = False
 
 
 class UpliftSignificance(BaseModel):

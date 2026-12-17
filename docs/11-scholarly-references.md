@@ -279,7 +279,19 @@ A practitioner can use this document to understand the theoretical basis of each
 
 ---
 
-## 22 — Grader fallback-rule audit
+## 22 — Judge-standard drift
+
+**What it is.** A rising (or falling) rate of one verdict category on a fixed set of items over time, with item effects held constant. Chen, Zheng and Zhu (2026) found the "both are bad" share of human votes on 14 fixed model pairs rose by about 1.7 percentage points per month in a public arena, while the stronger model's decisive-vote share stayed flat; they read it as raters raising their standard. It is a working paper and about human raters; whether LLM judges drift this way is what the detector measures.
+
+**In judge-kappa.** `JudgeStandardDriftDetector` estimates the within-item slope of a category rate per period with item-clustered intervals and a split-half shared-drift check. The method is the standard fixed-effects linear probability model; it is not the paper's exact procedure, which was not reviewed in full.
+
+**Primary sources.**
+- Chen, Z., Zheng, L. N., & Zhu, D. (2026). AI isn't getting dumber, we're getting pickier: Rising standards in human evaluation of large language models. *arXiv:2611.14333*.
+- Cameron, A. C., & Miller, D. L. (2015). A practitioner's guide to cluster-robust inference. *Journal of Human Resources*, 50(2), 317–372.
+
+---
+
+## 23 — Grader fallback-rule audit
 
 **What it is.** Closed-label benchmarks score a model by first running a deterministic grader that turns the raw output into an answer label, then comparing that label with gold. Hasan and Lwowski audit eight peer-reviewed multimodal multiple-choice scorers and show that the grader rule alone moves reported accuracy by up to 22 points on identical model outputs, and by exactly zero wherever the model emits clean option letters. They propose a blinded human-plus-LLM-judge adjudication protocol (reported Cohen's kappa 0.956) to recover the intended answer and measure each rule against it. It is a WACV 2027 Evaluations and Datasets Track paper; only the abstract-level protocol is relied on here.
 
@@ -316,4 +328,5 @@ A practitioner can use this document to understand the theoretical basis of each
 | 19 | BTL with order effect | Bradley & Terry (1952) *Biometrika*; Davidson & Beaver (1977) *Biometrics*; Augustin (2004) *BJMSP* |
 | 20 | Balanced Position Calibration | Wang et al. (2024) *ACL* |
 | 21 | DIAL (design reference) | Cai et al. (2026) *arXiv:2609.31215* |
-| 22 | Grader fallback-rule audit | Hasan & Lwowski (2026) *arXiv:2611.03377* (WACV 2027) |
+| 22 | Judge-standard drift | Chen et al. (2026) *arXiv:2611.14333*; Cameron & Miller (2015) *J. Human Resources* |
+| 23 | Grader fallback-rule audit | Hasan & Lwowski (2026) *arXiv:2611.03377* (WACV 2027) |

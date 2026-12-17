@@ -55,6 +55,12 @@ Use this tree to pick the right mode for your situation.
     Default threshold: 0.30; stricter for regulatory use: 0.25.
     → verbosity_bias_threshold: 0.25
     → examples/config_regulatory.yaml
+│
+└─ Judge-standard drift ("does the same judge get stricter on the same items over time?")
+    Re-run the judge on a fixed item panel across batches, versions or months.
+    Item-fixed-effects slope of a category rate; flag when the 95% interval excludes 0.
+    → JudgeStandardDriftDetector (Python API only; no config switch)
+    → examples/demo_judge_drift.py
 ```
 
 ---
@@ -168,4 +174,5 @@ See: docs/10-psychometric-methods.md  (full guide)
 | McNemar significance test | JuryEvaluator(compute_significance=True) | `demo_psychometric.py` |
 | IRT judge weighting | IRTJudgeWeighter | `demo_irt_weighting.py` |
 | DIF case-level bias | DifferentialItemFunctioningDetector | `demo_psychometric.py` |
+| Judge drift on a fixed item panel over time | JudgeStandardDriftDetector | `demo_judge_drift.py` |
 | Behavioral alignment | BehavioralAlignmentMetric | `demo_psychometric.py` |

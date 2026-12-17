@@ -45,7 +45,8 @@ src/judge_kappa/
 │   ├── base.py          # BiasDetector ABC
 │   ├── positional.py    # PositionalBiasDetector — A/B swap test + order effect (v0.3)
 │   ├── verbosity.py     # VerbosityBiasDetector — Spearman ρ(length, score)
-│   └── dif.py           # DifferentialItemFunctioningDetector (v0.2)
+│   ├── dif.py           # DifferentialItemFunctioningDetector (v0.2)
+│   └── drift.py         # JudgeStandardDriftDetector — category-rate drift on a fixed item panel
 ├── calibration/
 │   └── irt.py           # IRTJudgeWeighter — 2PL MLE judge weights (v0.2)
 ├── graders/

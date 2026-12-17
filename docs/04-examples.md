@@ -365,7 +365,26 @@ Expected output (abridged):
 
 ---
 
-## 15 — Grader fallback-rule audit
+## 15 — Judge-standard drift over repeated batches
+
+**When to use:** you re-run the same judge on the same items over time (batches, model versions, months) and want to know whether its verdict-category rates are moving.  
+**Script:** `examples/demo_judge_drift.py`  
+**No API key required** — a mock judge whose fail rate rises 4 points per batch.
+
+```bash
+python examples/demo_judge_drift.py
+```
+
+Expected output (abridged):
+```
+mock-judge fail: +4.40 pp/batch [+3.06, +5.75]  shared=0.56  flagged=True
+mock-judge pass: -4.40 pp/batch [-5.75, -3.06]  shared=0.56  flagged=True
+drift_flagged=True (true injected drift: +4 pp/batch for fail)
+```
+
+---
+
+## 16 — Grader fallback-rule audit
 
 **When to use:** you report accuracy on a closed-label task (multiple choice, verdict classes) and want to know how much the answer-extraction rule, not the model, moves the number.  
 **Script:** `examples/demo_grader_audit.py`  
@@ -379,13 +398,13 @@ Expected output:
 ```
 items: 8   non-compliant outputs: 62%
 rule              score  abstain  fallback  vs intended
-abstain             25%      62%        0%          25%
-regex_first         62%      12%       50%          50%
-regex_last          62%      12%       50%          50%
-snap_to_closest     50%       0%       62%          38%
+abstain             25%      62%        0%          50%
+regex_first         62%      12%       50%          67%
+regex_last          62%      12%       50%          83%
+snap_to_closest     50%       0%       62%          50%
 
 score spread across rules: 38% (at most 62%); rule-sensitive: True
-adjudication gate: kappa=0.7692 on 6 shared items (needs 0.6) passed=True
+adjudication gate: kappa=0.75 on 6 shared items (needs 0.6) passed=True
 ```
 
 ---
@@ -406,6 +425,7 @@ adjudication gate: kappa=0.7692 on 6 shared items (needs 0.6) passed=True
 | `demo_psychometric.py` | Python script | **no** | CIs, ICC, person-fit, DIF, McNemar |
 | `demo_order_aware_ranking.py` | Python script | **no** | order-aware BTL ratings, order effect with interval |
 | `demo_reliability_controls.py` | Python script | **no** | parse-failure accounting, provenance, cache resume, concurrency |
+| `demo_judge_drift.py` | Python script | **no** | judge-standard drift on a fixed item panel over repeated batches |
 | `demo_irt_weighting.py` | Python script | **no** | IRT judge weighting from calibration data |
 | `demo_rank_judge.py` | Python script | **no** | listwise ranking for N ≥ 7 systems |
 | `demo_grader_audit.py` | Python script | **no** | answer-extraction rule sensitivity, kappa-gated adjudication |
