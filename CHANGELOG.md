@@ -9,6 +9,10 @@ Versions follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+---
+
+## [0.5.0] — 2026-12-17
+
 ### Added
 
 - `JudgeStandardDriftDetector` (`judge_kappa.bias`): estimates drift in a judge's verdict-category rates
@@ -24,6 +28,15 @@ Versions follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   an adjudicator's intended-answer labels may be used as a reference. Non-compliance is counted
   separately from `ParseFailurePolicy`, which keeps governing judge replies. See
   `docs/10-psychometric-methods.md` section 12 and `examples/demo_grader_audit.py`.
+
+### Fixed
+
+- README documentation links are now absolute, so they resolve on the PyPI project page (the relative
+  links in 0.4.1 and earlier did not). Documentation counts in the README are corrected.
+
+### Changed
+
+- Tests no longer emit scikit-learn FutureWarning about the deprecated `C` parameter on 1.10 and later.
 
 ---
 
@@ -428,7 +441,8 @@ Versions follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 - 8 test modules, 60+ tests, zero real LLM calls (MockLLMBackend)
 - Coverage: models, adapters, judges (scoring math, ICL, malformed JSON), panels, agreement metrics, bias detectors, evaluator integration, CLI schema validation, key resolution
 
-[Unreleased]: https://github.com/williamcaban/judge-kappa-eval/compare/v0.4.1...HEAD
+[Unreleased]: https://github.com/williamcaban/judge-kappa-eval/compare/v0.5.0...HEAD
+[0.5.0]: https://github.com/williamcaban/judge-kappa-eval/compare/v0.4.1...v0.5.0
 [0.4.1]: https://github.com/williamcaban/judge-kappa-eval/compare/v0.4.0...v0.4.1
 [0.4.0]: https://github.com/williamcaban/judge-kappa-eval/compare/v0.3.2...v0.4.0
 [0.3.2]: https://github.com/williamcaban/judge-kappa-eval/compare/v0.3.1...v0.3.2

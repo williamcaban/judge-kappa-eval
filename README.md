@@ -130,19 +130,19 @@ python examples/demo_rank_judge.py
 
 | Doc | Contents |
 |---|---|
-| [AGENTS.md](AGENTS.md) | **Start here for agents/harnesses** — repo identity, science table, quick-start, contributing rules |
-| [Decision guide](docs/01-decision-guide.md) | Which mode to use — decision tree covering input format, judge strategy, bias detection, N systems, psychometric rigor, and providers |
-| [Input types](docs/02-input-types.md) | All entry points: `evaluate_skill`, `evaluate_dataset`, `evaluate_endpoints`, `evaluate_prerecorded`, `evaluate_pairwise_dataset`, `TournamentEvaluator`, `RankJudge` |
-| [Pairwise, Tournament, and Listwise](docs/03-pairwise-tournament.md) | Pairwise preference, N-system Elo tournament, RankJudge (N ≥ 7), champion-challenger; cost tables; mode selection guide |
-| [Examples](docs/04-examples.md) | 15 worked examples: 9 YAML configs + 6 Python demos with expected output |
-| [Key management](docs/05-key-management.md) | `api_key_env` three-case rule; provider quick reference; mixed-provider panel |
-| [CLI reference](docs/06-cli-reference.md) | `run`, `validate`, `schema` commands; output formats; `--verdicts` flag; CI/CD integration |
-| [Python API](docs/07-python-api.md) | 16 usage patterns; all new v0.2 patterns (McNemar, IRT weighting, RankJudge, DIF, behavioral alignment); report field reference |
-| [Config reference](docs/08-config-reference.md) | Every YAML field documented; skill/dataset/pairwise mode schemas |
-| [Architecture](docs/09-architecture.md) | Package structure; ABCs and extension points; data flow diagram |
-| [Psychometric methods](docs/10-psychometric-methods.md) | In-depth guide to all 9 psychometric capabilities: when to use, API, interpretation tables |
-| [Reliability and reproducibility](docs/12-reliability-and-reproducibility.md) | Explicit request parameters, parse-failure accounting, run provenance and usage, response cache (checkpoint/resume), concurrency |
-| [Scholarly references](docs/11-scholarly-references.md) | 18 techniques × (description + in-library use + primary citations); consolidated bibliography |
+| [AGENTS.md](https://github.com/williamcaban/judge-kappa-eval/blob/main/AGENTS.md) | **Start here for agents/harnesses** — repo identity, science table, quick-start, contributing rules |
+| [Decision guide](https://github.com/williamcaban/judge-kappa-eval/blob/main/docs/01-decision-guide.md) | Which mode to use — decision tree covering input format, judge strategy, bias detection, N systems, psychometric rigor, and providers |
+| [Input types](https://github.com/williamcaban/judge-kappa-eval/blob/main/docs/02-input-types.md) | All entry points: `evaluate_skill`, `evaluate_dataset`, `evaluate_endpoints`, `evaluate_prerecorded`, `evaluate_pairwise_dataset`, `TournamentEvaluator`, `RankJudge` |
+| [Pairwise, Tournament, and Listwise](https://github.com/williamcaban/judge-kappa-eval/blob/main/docs/03-pairwise-tournament.md) | Pairwise preference, N-system Elo tournament, RankJudge (N ≥ 7), champion-challenger; cost tables; mode selection guide |
+| [Examples](https://github.com/williamcaban/judge-kappa-eval/blob/main/docs/04-examples.md) | 16 worked examples: 9 YAML configs + 7 Python demos with expected output |
+| [Key management](https://github.com/williamcaban/judge-kappa-eval/blob/main/docs/05-key-management.md) | `api_key_env` three-case rule; provider quick reference; mixed-provider panel |
+| [CLI reference](https://github.com/williamcaban/judge-kappa-eval/blob/main/docs/06-cli-reference.md) | `run`, `validate`, `schema` commands; output formats; `--verdicts` flag; CI/CD integration |
+| [Python API](https://github.com/williamcaban/judge-kappa-eval/blob/main/docs/07-python-api.md) | 17 usage patterns; all new v0.2 patterns (McNemar, IRT weighting, RankJudge, DIF, behavioral alignment); report field reference |
+| [Config reference](https://github.com/williamcaban/judge-kappa-eval/blob/main/docs/08-config-reference.md) | Every YAML field documented; skill/dataset/pairwise mode schemas |
+| [Architecture](https://github.com/williamcaban/judge-kappa-eval/blob/main/docs/09-architecture.md) | Package structure; ABCs and extension points; data flow diagram |
+| [Psychometric methods](https://github.com/williamcaban/judge-kappa-eval/blob/main/docs/10-psychometric-methods.md) | In-depth guide to all 12 psychometric capabilities: when to use, API, interpretation tables |
+| [Reliability and reproducibility](https://github.com/williamcaban/judge-kappa-eval/blob/main/docs/12-reliability-and-reproducibility.md) | Explicit request parameters, parse-failure accounting, run provenance and usage, response cache (checkpoint/resume), concurrency |
+| [Scholarly references](https://github.com/williamcaban/judge-kappa-eval/blob/main/docs/11-scholarly-references.md) | 23 techniques × (description + in-library use + primary citations); consolidated bibliography |
 
 ---
 
@@ -161,6 +161,7 @@ python examples/demo_rank_judge.py
 | `examples/config_mixed_panel.yaml` | yes | Anthropic + OpenRouter + vLLM + Ollama in one panel |
 | `examples/demo_psychometric.py` | **no** | Bootstrap CI, ICC, person-fit, DIF, behavioral alignment, McNemar |
 | `examples/demo_judge_drift.py` | **no** | Judge-standard drift on a fixed item panel over repeated batches |
+| `examples/demo_grader_audit.py` | **no** | Answer-extraction rule sensitivity of closed-label scores, kappa-gated adjudication |
 | `examples/demo_irt_weighting.py` | **no** | IRT 2PL judge weighting from calibration data |
 | `examples/demo_rank_judge.py` | **no** | Listwise ranking for 8 systems (98% call reduction) |
 
