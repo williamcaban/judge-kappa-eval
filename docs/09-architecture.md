@@ -48,6 +48,8 @@ src/judge_kappa/
 │   └── dif.py           # DifferentialItemFunctioningDetector (v0.2)
 ├── calibration/
 │   └── irt.py           # IRTJudgeWeighter — 2PL MLE judge weights (v0.2)
+├── graders/
+│   └── audit.py         # GraderAudit — answer-extraction rule sensitivity + kappa-gated adjudication
 ├── ranking/
 │   └── btl.py           # Order-aware Bradley-Terry fit, bootstrap CIs (v0.3)
 ├── cli/

@@ -304,3 +304,4 @@ A practitioner can use this document to understand the theoretical basis of each
 | 19 | BTL with order effect | Bradley & Terry (1952) *Biometrika*; Davidson & Beaver (1977) *Biometrics*; Augustin (2004) *BJMSP* |
 | 20 | Balanced Position Calibration | Wang et al. (2024) *ACL* |
 | 21 | DIAL (design reference) | Cai et al. (2026) *arXiv:2609.31215* |
+| 22 | Grader fallback-rule audit | Hasan & Lwowski (2026) *arXiv:2611.03377* (WACV 2027) |

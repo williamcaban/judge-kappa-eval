@@ -31,6 +31,13 @@ from judge_kappa.bias import (
 )
 from judge_kappa.calibration import IRTJudgeWeighter
 from judge_kappa.evaluator import JuryEvaluator
+from judge_kappa.graders import (
+    AdjudicationGate,
+    GraderAudit,
+    GraderAuditReport,
+    GraderItem,
+    RuleResult,
+)
 from judge_kappa.judges import AssertionJudge, LLMJudge, PairwiseJudge, RankJudge, RubricJudge
 from judge_kappa.judges.base import JudgeParseError
 from judge_kappa.llm import (
@@ -97,6 +104,8 @@ __all__ = [
     "BiasDetector", "DifferentialItemFunctioningDetector",
     "OrderEffectEstimate", "PositionalBiasDetector", "PositionalBiasReport",
     "VerbosityBiasDetector",
+    # Graders
+    "AdjudicationGate", "GraderAudit", "GraderAuditReport", "GraderItem", "RuleResult",
     # Calibration
     "IRTJudgeWeighter",
     # Ranking

@@ -586,6 +586,69 @@ No API key required.
 
 ---
 
+## 11 — Grader fallback-rule audit
+
+### Why it matters
+
+For closed-label tasks (multiple choice, verdict classes) a deterministic *grader* turns the raw model output into a label before any score exists. The rule is rarely reported, yet what it does with an output that is not a clean label ("The answer is B", "A careful read… so D", nothing) changes accuracy. The same outputs can score very differently under different rules, and the difference is not a property of the model: every rule sees identical outputs, and where outputs are clean the rules agree exactly. Hasan & Lwowski (2026) measure up to 22 accuracy points of rule-induced movement across eight benchmark scorers. `GraderAudit` replays one output set through several rules so that effect is visible before scores are compared across models or papers.
+
+### What is reported
+
+| Field | Meaning |
+|---|---|
+| `non_compliance_rate` | Share of outputs that are not a clean label (rule-independent) |
+| `rules[name].score` | Accuracy against gold under that rule; abstentions count as wrong |
+| `rules[name].abstain_rate` | Share of outputs the rule returned no label for |
+| `rules[name].fallback_rate` | Share of labels recovered from a non-clean output |
+| `score_spread` | Highest minus lowest rule score (rule-induced) |
+| `max_possible_spread` | Equals `non_compliance_rate`; the spread can never exceed it |
+| `rule_sensitive` | `score_spread > spread_threshold` (default 0.02) |
+| `pairwise_disagreement` | Share of items on which two rules return different labels |
+
+Built-in rules: `abstain` (only a clean label is accepted), `regex_first` and `regex_last` (first or last standalone option token in the text), `snap_to_closest` (nearest option by string similarity; never abstains). Pass your own `{name: callable}` registry to audit the rule you actually use; a rule is `(text, options) -> RuleOutcome(label, fallback)`.
+
+### Non-compliance and `ParseFailurePolicy`
+
+`ParseFailurePolicy` (`"flag"` / `"raise"`) governs *judge replies* that are not valid JSON. This audit covers the *graded model's* output instead, and deliberately uses neither policy: it never raises and never drops an item. A non-clean output is counted in `non_compliance_rate`; what each rule does with it is counted separately as an abstention or a fallback, and abstentions score as wrong so all rules share one denominator. If you also run judges over the same material, keep the two counts apart: judge `data_quality` says how many judge replies were unusable, `non_compliance_rate` says how many model outputs needed a rule to be graded at all.
+
+### Optional adjudication gate
+
+When you have an adjudicator (a human or an LLM judge that reads each raw output and states the answer it intends), pass its labels as `adjudicated=` together with trusted labels for a calibration subset as `trusted=`. Cohen's kappa (unweighted, on the shared items) must reach `min_kappa` (default 0.6) before adjudicated labels are used; only then does each rule report `adjudicated_agreement`, the share of items on which it matches the intended answer. A failing or inestimable gate (`too_few_items`, `no_label_variation`) withholds the comparison and says why. `CohenKappa` itself is not reused because it bins judge scores into five buckets, which would merge distinct answer labels.
+
+### Usage
+
+```python
+from judge_kappa import GraderAudit, GraderItem
+
+items = [
+    GraderItem("q1", "B", gold="B"),
+    GraderItem("q2", "The answer is B", gold="B"),
+    GraderItem("q3", "A careful read: not C, so the answer is D", gold="D"),
+]
+report = GraderAudit().audit(items, options=["A", "B", "C", "D"])
+print(report.non_compliance_rate, report.score_spread, report.rule_sensitive)
+for name, rule in report.rules.items():
+    print(name, rule.score, rule.abstain_rate, rule.fallback_rate)
+```
+
+### Interpretation and limits
+
+- A large `score_spread` means the headline number depends on the grader. Report the rule with the score, or fix the output format (a stricter prompt) until `non_compliance_rate` is near zero.
+- A small spread with high `non_compliance_rate` means the rules happen to resolve the messy outputs the same way, not that they are right; use the adjudication gate to check.
+- The rules are string heuristics for short closed-label answers. Free-form answers need a custom rule.
+- The article trap ("A careful read…") is a real failure mode of `regex_first` for letter options; `regex_last` avoids it but fails on answers followed by trailing prose that mentions a letter.
+- The paper's blinding and tie-handling protocol for adjudication was not verified from the full text; the gate here is a plain kappa threshold.
+
+### Demo
+
+```bash
+python examples/demo_grader_audit.py
+```
+
+No API key required.
+
+---
+
 ## Complete evaluation pipeline with all psychometric features
 
 ```python

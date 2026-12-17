@@ -9,6 +9,17 @@ Versions follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+### Added
+
+- `judge_kappa.graders.GraderAudit` (issue #45): replays one set of raw model outputs through
+  several answer-extraction rules (`abstain`, `regex_first`, `regex_last`, `snap_to_closest`, or
+  your own) and reports per-rule score, abstention and fallback rates, the rule-induced score
+  spread, pairwise rule disagreement and the share of non-compliant outputs. An optional
+  adjudication gate (Cohen's kappa against trusted labels, default threshold 0.6) decides whether
+  an adjudicator's intended-answer labels may be used as a reference. Non-compliance is counted
+  separately from `ParseFailurePolicy`, which keeps governing judge replies. See
+  `docs/10-psychometric-methods.md` section 11 and `examples/demo_grader_audit.py`.
+
 ---
 
 ## [0.4.1] — 2026-11-25
