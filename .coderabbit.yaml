@@ -1,0 +1,7 @@
+# yaml-language-server: $schema=https://coderabbit.ai/integrations/schema.v2.json
+# On-demand only: comment "@coderabbitai review" on a PR to get a review.
+inheritance: true
+reviews:
+  review_status: false
+  auto_review:
+    enabled: false
