@@ -224,3 +224,38 @@ class TestAdjudicationGate:
         gate = GraderAudit(min_kappa=0.6).audit(items, OPTIONS, adjudicated, trusted).adjudication
         assert gate is not None and gate.n_items == 6
         assert gate.kappa is not None and 0.6 <= gate.kappa < 1.0 and gate.passed
+
+
+class TestReviewRegressions:
+    @pytest.mark.parametrize("text", ["Yes.", "(Yes.)", "(yes.).", "Yes.)"])
+    def test_option_punctuation_survives_wrappers(self, text):
+        report = GraderAudit().audit([GraderItem("q", text, "Yes.")], ["Yes.", "No."])
+        assert report.non_compliance_rate == 0.0
+        assert report.rules["abstain"].labels["q"] == "Yes."
+
+    def test_unicode_case_folding_match_does_not_raise(self):
+        report = GraderAudit().audit([GraderItem("q", "I say ye\u017f", "yes")], ["yes", "no"])
+        assert report.rules["regex_first"].labels["q"] == "yes"
+
+    def test_spread_is_computed_before_rounding(self):
+        from judge_kappa.graders import RuleOutcome
+
+        rules = {
+            "one": lambda text, options: RuleOutcome("A" if text == "x" else "B"),
+            "two": lambda text, options: RuleOutcome("A" if text in ("x", "y") else "B"),
+        }
+        items = [GraderItem(t, t, "A") for t in ("x", "y", "z")]
+        report = GraderAudit(rules=rules, spread_threshold=1 / 3).audit(items, ["A", "B"])
+        assert report.score_spread == report.max_possible_spread == 0.333333
+        assert not report.rule_sensitive
+
+    def test_gate_ignores_calibration_ids_from_another_batch(self):
+        labels = {"other1": "A", "other2": "B"}
+        report = GraderAudit().audit(
+            [GraderItem("q", "A", "A")], ["A", "B"], adjudicated={**labels, "q": "A"},
+            trusted=labels,
+        )
+        assert report.adjudication is not None
+        assert not report.adjudication.passed
+        assert report.adjudication.n_items == 0
+        assert all(r.adjudicated_agreement is None for r in report.rules.values())

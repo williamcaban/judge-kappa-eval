@@ -66,18 +66,13 @@ def is_clean_answer(text: str, options: Sequence[str]) -> str | None:
     followed by a ``.`` or ``)``. Options may be multi-word or contain punctuation (``"red apple"``).
     Matching is case-insensitive; the label is returned as written in ``options``.
     """
-    by_lower = {o.lower(): o for o in options}
     stripped = text.strip()
-    unwrapped = stripped[1:] if stripped.startswith("(") else stripped
-    candidates = (
-        stripped,
-        unwrapped.rstrip(".)").strip(),
-        unwrapped.removesuffix(")").removesuffix(".").strip(),
-    )
-    for candidate in candidates:
-        found = by_lower.get(candidate.lower())
-        if found is not None:
-            return found
+    # Match each complete option inside the permitted wrapper, so punctuation that belongs to
+    # the option (``"Yes."``) is never stripped. An exact match wins over a wrapped one.
+    for wrapped in ("{}", r"\(?\s*{}\s*\.?\s*\)?\s*\.?"):
+        for option in options:
+            if re.fullmatch(wrapped.format(re.escape(option)), stripped, re.IGNORECASE):
+                return option
     return None
 
 
@@ -91,11 +86,12 @@ def _standalone_matches(text: str, options: Sequence[str]) -> list[str]:
     """
     ordered = sorted(options, key=len, reverse=True)
     pattern = "|".join(
-        f"(?-i:{re.escape(o)})" if len(o) == 1 else f"(?i:{re.escape(o)})" for o in ordered
+        f"((?-i:{re.escape(o)}))" if len(o) == 1 else f"((?i:{re.escape(o)}))" for o in ordered
     )
-    by_lower = {o.lower(): o for o in options}
-    found = re.findall(rf"(?<![A-Za-z0-9])(?:{pattern})(?![A-Za-z0-9])", text)
-    return [by_lower[f.lower()] for f in found]
+    # One group per option: the matching group identifies the option. Looking the match up by
+    # ``str.lower()`` would fail where the regex's case folding is wider (``"yeſ"`` ~ ``"yes"``).
+    matches = re.finditer(rf"(?<![A-Za-z0-9])(?:{pattern})(?![A-Za-z0-9])", text)
+    return [ordered[m.lastindex - 1] for m in matches if m.lastindex]
 
 
 def abstain(text: str, options: Sequence[str]) -> RuleOutcome:
@@ -241,8 +237,9 @@ class GraderAudit:
             options: The valid answer labels.
             adjudicated: Optional ``{item id: intended label}`` from an adjudication judge.
             trusted: Optional ``{item id: intended label}`` from a trusted source, used only to
-                gate ``adjudicated``. Without it the gate cannot pass and adjudicated labels are
-                not used.
+                gate ``adjudicated``. It may cover a calibration subset of ``items``; ids that
+                are not in ``items`` are ignored. Without it the gate cannot pass and
+                adjudicated labels are not used.
 
         Returns:
             A ``GraderAuditReport``.
@@ -257,10 +254,13 @@ class GraderAudit:
         n = len(items)
         n_unclean = sum(is_clean_answer(i.raw_output, options) is None for i in items)
 
-        gate = self._gate(adjudicated, trusted) if adjudicated is not None else None
+        gate = None
+        if adjudicated is not None:
+            gate = self._gate(adjudicated, trusted, {i.id for i in items})
         use_adjudicated = gate is not None and gate.passed
 
         results: dict[str, RuleResult] = {}
+        correct: list[int] = []
         for name, rule in self._rules.items():
             labels: dict[str, str | None] = {}
             fallbacks = 0
@@ -268,7 +268,8 @@ class GraderAudit:
                 outcome = rule(item.raw_output, options)
                 labels[item.id] = outcome.label
                 fallbacks += outcome.fallback
-            score = sum(labels[i.id] == i.gold for i in items) / n
+            correct.append(sum(labels[i.id] == i.gold for i in items))
+            score = correct[-1] / n
             agreement: float | None = None
             if use_adjudicated and adjudicated is not None:
                 shared = [i.id for i in items if i.id in adjudicated]
@@ -283,8 +284,7 @@ class GraderAudit:
                 adjudicated_agreement=None if agreement is None else round(agreement, 6),
             )
 
-        scores = [r.score for r in results.values()]
-        spread = round(max(scores) - min(scores), 6)
+        spread = (max(correct) - min(correct)) / n
         disagreement = [
             RulePairDisagreement(
                 rule_a=a,
@@ -300,7 +300,7 @@ class GraderAudit:
             n_items=n,
             non_compliance_rate=round(n_unclean / n, 6),
             rules=results,
-            score_spread=spread,
+            score_spread=round(spread, 6),
             max_possible_spread=round(n_split / n, 6),
             rule_sensitive=spread > self._spread_threshold,
             spread_threshold=self._spread_threshold,
@@ -309,15 +309,21 @@ class GraderAudit:
         )
 
     def _gate(
-        self, adjudicated: Mapping[str, str], trusted: Mapping[str, str] | None
+        self,
+        adjudicated: Mapping[str, str],
+        trusted: Mapping[str, str] | None,
+        item_ids: set[str],
     ) -> AdjudicationGate:
         """Cohen's kappa between adjudicated and trusted labels on their shared items.
+
+        Only ids in the audited batch count, so labels reused from another batch cannot pass
+        the gate for this one.
 
         ``CohenKappa`` works on judge scores binned into five ordinal buckets, which would merge
         distinct answer labels, so this calls the estimator it uses (scikit-learn's
         ``cohen_kappa_score``, unweighted) on the nominal labels directly.
         """
-        shared = sorted(set(adjudicated) & set(trusted or {}))
+        shared = sorted(set(adjudicated) & set(trusted or {}) & item_ids)
         if trusted is None or len(shared) < _MIN_GATE_ITEMS:
             return AdjudicationGate(
                 kappa=None,

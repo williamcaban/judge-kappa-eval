@@ -485,7 +485,7 @@ for name, rule in report.rules.items():
 print(report.model_dump_json())   # the report is a Pydantic model
 ```
 
-Pass `rules={"name": callable}` to audit your own extraction rule; a rule takes `(text, options)` and returns `RuleOutcome(label, fallback)`. See [10-psychometric-methods.md](10-psychometric-methods.md) §11.
+To audit your own extraction rule, add it to the defaults with `rules={**DEFAULT_RULES, "mine": my_rule}` (import `DEFAULT_RULES` from `judge_kappa.graders`). `rules` replaces the registry and needs at least two rules to compare. A rule takes `(text, options)` and returns `RuleOutcome(label, fallback)`. See [10-psychometric-methods.md](10-psychometric-methods.md) §11.
 
 ---
 

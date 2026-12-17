@@ -286,7 +286,7 @@ A practitioner can use this document to understand the theoretical basis of each
 **In judge-kappa.** `judge_kappa.graders.GraderAudit`. It replays one output set through a registry of extraction rules (`abstain`, `regex_first`, `regex_last`, `snap_to_closest`, or custom), reports per-rule score, abstention and fallback rates and the rule-induced spread, and gates an adjudicator's labels on Cohen's kappa against trusted labels before using them as a reference. The paper's blinding and tie-handling details were not verified from the full text, so the gate is a plain kappa threshold, and the rule set is a small string-heuristic registry, not the paper's code.
 
 **Primary sources.**
-- Hasan, A. J., & Lwowski, J. (2026). Same outputs, different scores: Auditing the unchecked graders of multimodal LLM benchmarks. *arXiv:2611.03377* (WACV 2027, Evaluations and Datasets Track). Code and data: https://github.com/ahmadhasan2k8/grader-audit
+- Hasan, A. J., & Lwowski, J. (2026). Same outputs, different scores: Auditing the unchecked graders of multimodal LLM benchmarks. *arXiv:2611.03377* (WACV 2027, Evaluations and Datasets Track). https://arxiv.org/abs/2611.03377. Code and data: https://github.com/ahmadhasan2k8/grader-audit
 - Cohen, J. (1960). A coefficient of agreement for nominal scales. *Educational and Psychological Measurement*, 20(1), 37–46. (the gate statistic; see entry 2)
 
 ---

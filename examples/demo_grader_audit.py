@@ -31,9 +31,11 @@ def main() -> None:
     # The adjudicator (for example an LLM judge) states the answer each output intends. A human
     # labels the same thing on a calibration subset (the first six items); the adjudicator's
     # labels are only used if they agree with the human's closely enough (kappa gate).
-    adjudicated = {f"q{i}": gold for i, (_, gold) in enumerate(RAW)}
-    adjudicated["q5"] = "B"           # the adjudicator misreads "I think it is (C)."
-    trusted = {f"q{i}": gold for i, (_, gold) in enumerate(RAW[:6])}
+    # Intended answers are not gold labels: q2 clearly answers D and is simply wrong (gold A).
+    # q6 and q7 commit to no answer, so they have no intended label.
+    intended = ["B", "C", "D", "B", "D", "C"]
+    trusted = {f"q{i}": label for i, label in enumerate(intended)}
+    adjudicated = {**trusted, "q5": "B"}  # the adjudicator misreads "I think it is (C)."
     report = GraderAudit(min_kappa=0.6).audit(items, OPTIONS, adjudicated, trusted)
 
     print(f"items: {report.n_items}   non-compliant outputs: {report.non_compliance_rate:.0%}")

@@ -634,7 +634,7 @@ for name, rule in report.rules.items():
 ### Interpretation and limits
 
 - A large `score_spread` means the headline number depends on the grader. Report the rule with the score, or fix the output format (a stricter prompt) until `non_compliance_rate` is near zero.
-- A small spread with high `non_compliance_rate` means the rules happen to resolve the messy outputs the same way, not that they are right; use the adjudication gate to check.
+- A small spread does not establish that the rules agree: two rules can score the same while returning different labels on every item. Check `pairwise_disagreement` for label agreement, and use the adjudication gate to check whether the labels are right. Only calibration ids that belong to the audited items count towards the gate.
 - The rules are string heuristics for short closed-label answers; options may be multi-word. Free-form answers need a custom rule.
 - Matching is case-insensitive for a whole-output answer and for labels longer than one character, but case-sensitive for one-character labels found inside prose (lower-case `a` is an ordinary word, so `"a good guess is b"` yields no label while `"... is B"` does).
 - The article trap ("A careful read…") is a real failure mode of `regex_first` for letter options; `regex_last` avoids it but fails on answers followed by trailing prose that mentions a letter.
